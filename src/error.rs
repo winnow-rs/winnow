@@ -1382,30 +1382,19 @@ where
 
 #[cfg(feature = "std")]
 fn translate_position(input: &[u8], index: usize) -> (usize, usize) {
-    if input.is_empty() {
-        return (0, index);
-    }
-
-    let safe_index = index.min(input.len() - 1);
+    let safe_index = index.min(input.len());
     let column_offset = index - safe_index;
-    let index = safe_index;
-
-    let nl = input[0..index]
+    let before = &input[..safe_index];
+    let line_start = before
         .iter()
-        .rev()
-        .enumerate()
-        .find(|(_, b)| **b == b'\n')
-        .map(|(nl, _)| index - nl - 1);
-    let line_start = match nl {
-        Some(nl) => nl + 1,
-        None => 0,
-    };
-    let line = input[0..line_start].iter().filter(|b| **b == b'\n').count();
+        .rposition(|b| *b == b'\n')
+        .map_or(0, |nl| nl + 1);
+    let line = before[..line_start].iter().filter(|b| **b == b'\n').count();
 
-    // HACK: This treats byte offset and column offsets the same
-    let column = core::str::from_utf8(&input[line_start..=index])
-        .map(|s| s.chars().count() - 1)
-        .unwrap_or_else(|_| index - line_start);
+    let line_prefix = &before[line_start..];
+    let column = core::str::from_utf8(line_prefix)
+        .map(|s| s.chars().count())
+        .unwrap_or(line_prefix.len());
     let column = column + column_offset;
 
     (line, column)
