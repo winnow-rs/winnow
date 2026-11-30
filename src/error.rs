@@ -1380,6 +1380,11 @@ where
     }
 }
 
+/// Find the line/column for a byte position
+///
+/// Warning: the column is only an approximation, treating everything as ASCII.
+/// This is to keep the code light weight for those that don't need anything more.
+/// If you need something more, instead use a dedicated package like `annotate-snippets`.
 #[cfg(feature = "std")]
 fn translate_position(input: &[u8], index: usize) -> (usize, usize) {
     if input.is_empty() {
