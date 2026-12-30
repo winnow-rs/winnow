@@ -149,7 +149,7 @@ pub trait Stream: Offset<<Self as Stream>::Checkpoint> + core::fmt::Debug {
 
     /// Split off the next token from the input
     fn next_token(&mut self) -> Option<Self::Token>;
-    /// Split off the next token from the input
+    /// Return the next token from the input without advancing it
     fn peek_token(&self) -> Option<Self::Token>;
 
     /// Finds the offset of the next matching token
@@ -177,9 +177,9 @@ pub trait Stream: Offset<<Self as Stream>::Checkpoint> + core::fmt::Debug {
     ///
     /// This will panic if
     ///
-    /// * Indexes must be within bounds of the original input;
-    /// * Indexes must uphold invariants of the stream, like for `str` they must lie on UTF-8
-    ///   sequence boundaries.
+    /// * `offset` is out of bounds of the current stream (`offset > self.eof_offset()`);
+    /// * `offset` violates invariants of the stream, like for `str` not lying on a UTF-8
+    ///   sequence boundary.
     ///
     fn next_slice(&mut self, offset: usize) -> Self::Slice;
     /// Split off a slice of tokens from the input
@@ -199,25 +199,25 @@ pub trait Stream: Offset<<Self as Stream>::Checkpoint> + core::fmt::Debug {
     ///
     /// Callers of this function are responsible that these preconditions are satisfied:
     ///
-    /// * Indexes must be within bounds of the original input;
-    /// * Indexes must uphold invariants of the stream, like for `str` they must lie on UTF-8
-    ///   sequence boundaries.
+    /// * `offset` must be within bounds of the current stream (`offset <= self.eof_offset()`);
+    /// * `offset` must uphold invariants of the stream, like for `str` it must lie on a UTF-8
+    ///   sequence boundary.
     ///
     unsafe fn next_slice_unchecked(&mut self, offset: usize) -> Self::Slice {
         // Inherent impl to allow callers to have `unsafe`-free code
         self.next_slice(offset)
     }
-    /// Split off a slice of tokens from the input
+    /// Return a slice of tokens from the start of the input without advancing it
     fn peek_slice(&self, offset: usize) -> Self::Slice;
-    /// Split off a slice of tokens from the input
+    /// Return a slice of tokens from the start of the input without advancing it
     ///
     /// # Safety
     ///
     /// Callers of this function are responsible that these preconditions are satisfied:
     ///
-    /// * Indexes must be within bounds of the original input;
-    /// * Indexes must uphold invariants of the stream, like for `str` they must lie on UTF-8
-    ///   sequence boundaries.
+    /// * `offset` must be within bounds of the current stream (`offset <= self.eof_offset()`);
+    /// * `offset` must uphold invariants of the stream, like for `str` it must lie on a UTF-8
+    ///   sequence boundary.
     unsafe fn peek_slice_unchecked(&self, offset: usize) -> Self::Slice {
         // Inherent impl to allow callers to have `unsafe`-free code
         self.peek_slice(offset)
@@ -228,7 +228,7 @@ pub trait Stream: Offset<<Self as Stream>::Checkpoint> + core::fmt::Debug {
     fn finish(&mut self) -> Self::Slice {
         self.next_slice(self.eof_offset())
     }
-    /// Advance to the end of the stream
+    /// Return a slice of the remaining stream without advancing it
     #[inline(always)]
     fn peek_finish(&self) -> Self::Slice
     where
@@ -370,7 +370,7 @@ where
         #[cfg(debug_assertions)]
         self.peek_slice(offset);
 
-        // SAFETY: `Stream::next_slice_unchecked` requires `offset` to be in bounds
+        // SAFETY: `Stream::peek_slice_unchecked` requires `offset` to be in bounds
         let slice = unsafe { self.get_unchecked(..offset) };
         slice
     }
@@ -476,7 +476,8 @@ impl<'i> Stream for &'i str {
         #[cfg(debug_assertions)]
         self.peek_slice(offset);
 
-        // SAFETY: `Stream::next_slice_unchecked` requires `offset` to be in bounds
+        // SAFETY: `Stream::peek_slice_unchecked` requires `offset` to be in bounds and on a UTF-8
+        // sequence boundary
         let slice = unsafe { self.get_unchecked(..offset) };
         slice
     }

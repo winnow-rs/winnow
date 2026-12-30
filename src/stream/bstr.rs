@@ -128,7 +128,7 @@ impl<'i> Stream for &'i BStr {
         #[cfg(debug_assertions)]
         self.peek_slice(offset);
 
-        // SAFETY: `Stream::next_slice_unchecked` requires `offset` to be in bounds
+        // SAFETY: `Stream::peek_slice_unchecked` requires `offset` to be in bounds
         let slice = unsafe { self.0.get_unchecked(..offset) };
         slice
     }
