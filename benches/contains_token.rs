@@ -98,6 +98,7 @@ fn parser_closure_or(input: &mut &str) -> ModalResult<usize> {
 }
 
 fn parser_closure_matches(input: &mut &str) -> ModalResult<usize> {
+    #[allow(clippy::manual_range_patterns)] // intentional presertving a `matches!`
     let contains = |c: char| matches!(c, '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9');
     repeat(
         0..,
